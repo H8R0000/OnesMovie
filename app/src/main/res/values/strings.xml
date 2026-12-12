@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">OnesMovie</string>
+    <string name="record">Записать</string>
+    <string name="back">Назад</string>
+    <string name="retry">Повторить</string>
+    <string name="feed_empty">Пока нет клипов</string>
+    <string name="feed_empty_hint">Снимите первую секунду. Клипы от прежней установки можно найти в альбоме OnesMovie в галерее.</string>
+    <string name="feed_load_failed">Не удалось загрузить клипы</string>
+    <string name="clip_duration">%.1f с</string>
+    <string name="play_clip">Воспроизвести клип</string>
+    <string name="camera_title">Камера</string>
+    <string name="camera_permission_explanation">Разрешите доступ к камере, чтобы снимать клипы.</string>
+    <string name="allow_camera">Разрешить камеру</string>
+    <string name="open_settings">Открыть настройки</string>
+    <string name="camera_starting">Открываем камеру…</string>
+    <string name="camera_unavailable">Не удалось открыть заднюю камеру</string>
+    <string name="take_one_second">Снять 1 с</string>
+    <string name="recording_starting">Начинаем запись…</string>
+    <string name="camera_recording">Идёт запись…</string>
+    <string name="recording_start_failed">Не удалось начать запись. Попробуйте ещё раз.</string>
+    <string name="recording_interrupted">Запись прервалась. Попробуйте снять ещё раз.</string>
+    <string name="recording_no_space">Не хватает места для записи клипа.</string>
+    <string name="recording_failed">Не удалось записать клип. Попробуйте ещё раз.</string>
+    <string name="clip_saving">Сохраняем клип…</string>
+    <string name="clip_save_failed">Не удалось сохранить клип. Проверьте свободное место и попробуйте ещё раз.</string>
+    <string name="player_title">Клип</string>
+    <string name="clip_unavailable">Клип больше недоступен</string>
+    <string name="clip_playback_failed">Не удалось воспроизвести клип</string>
+</resources>

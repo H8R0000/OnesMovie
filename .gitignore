@@ -13,6 +13,10 @@
 .externalNativeBuild
 .cxx
 local.properties
+*.p12
+*.jks
+*.keystore
+*.dpapi
 .kotlin/
 
 # Compiled classes and logs

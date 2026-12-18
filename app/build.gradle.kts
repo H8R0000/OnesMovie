@@ -13,14 +13,26 @@ android {
         applicationId = "com.example.onesmovie"
         minSdk = 30
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "0.1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    val releaseStore = providers.environmentVariable("ONESMOVIE_STORE_FILE").orNull
+    if (releaseStore != null) {
+        signingConfigs.create("release") {
+            storeFile = file(releaseStore)
+            storeType = "PKCS12"
+            storePassword = providers.environmentVariable("ONESMOVIE_PASSWORD").get()
+            keyAlias = "onesmovie"
+            keyPassword = storePassword
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

@@ -1,0 +1,61 @@
+name: Android
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build and verify
+        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build unsigned release and check tag
+        run: |
+          ./gradlew :app:assembleRelease
+          version=$(jq -er '.elements[0].versionName' app/build/outputs/apk/release/output-metadata.json)
+          test "$GITHUB_REF_NAME" = "v$version"
+      - name: Sign and verify APK
+        env:
+          KEYSTORE: ${{ secrets.ONESMOVIE_KEYSTORE }}
+          ONESMOVIE_PASSWORD: ${{ secrets.ONESMOVIE_PASSWORD }}
+        run: |
+          set -eu
+          umask 077
+          store="$RUNNER_TEMP/onesmovie.p12"
+          trap 'rm -f "$store"' EXIT
+          printf '%s' "$KEYSTORE" | base64 --decode > "$store"
+          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$signer" sign --ks "$store" --ks-key-alias onesmovie --ks-pass env:ONESMOVIE_PASSWORD \
+            --out OnesMovie.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$signer" verify --print-certs OnesMovie.apk | grep -Fi 'certificate SHA-256 digest: fb00336cffcbc2ad198b1eb5499aa1c8a89ad64a61db22f4bffc4f581c0a8bf6'
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" OnesMovie.apk --verify-tag --generate-notes --title "OnesMovie $GITHUB_REF_NAME"

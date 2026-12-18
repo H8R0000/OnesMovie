@@ -11,6 +11,7 @@ import java.io.IOException
 import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 data class Clip(val uri: Uri, val addedAt: Instant, val durationMillis: Long)
@@ -42,30 +43,36 @@ class ClipRepository(private val resolver: ContentResolver) {
                             uri = ContentUris.withAppendedId(videos, it.getLong(0)),
                             addedAt = Instant.ofEpochSecond(it.getLong(1)),
                             durationMillis = it.getLong(2),
-                        )
+                        ),
                     )
                 }
             }
         }
     }
 
-    suspend fun saveClip(recording: File): Uri = withContext(Dispatchers.IO) {
-        if (recording.length() == 0L) throw IOException("Empty recording")
+    suspend fun saveClip(recording: File): Uri = publishVideo(recording, albumPath, "OnesMovie")
+
+    internal suspend fun saveMovie(movie: File): Uri =
+        publishVideo(movie, "${Environment.DIRECTORY_MOVIES}/OnesMovie Films/", "OnesMovie_Film")
+
+    private suspend fun publishVideo(video: File, path: String, name: String): Uri = withContext(Dispatchers.IO) {
+        if (video.length() == 0L) throw IOException("Empty video")
         val values = ContentValues().apply {
-            put(MediaStore.Video.Media.DISPLAY_NAME, "OnesMovie_${UUID.randomUUID()}.mp4")
+            put(MediaStore.Video.Media.DISPLAY_NAME, "${name}_${UUID.randomUUID()}.mp4")
             put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-            put(MediaStore.Video.Media.RELATIVE_PATH, albumPath)
+            put(MediaStore.Video.Media.RELATIVE_PATH, path)
             put(MediaStore.Video.Media.IS_PENDING, 1)
         }
-        val uri = resolver.insert(videos, values) ?: throw IOException("Cannot create clip")
+        val uri = resolver.insert(videos, values) ?: throw IOException("Cannot create video")
         try {
-            val output = resolver.openOutputStream(uri) ?: throw IOException("Cannot open clip")
+            val output = resolver.openOutputStream(uri) ?: throw IOException("Cannot open video")
             output.use { destination ->
-                recording.inputStream().use { source -> source.copyTo(destination) }
+                video.inputStream().use { source -> source.copyTo(destination) }
             }
+            ensureActive()
             val published = ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }
             if (resolver.update(uri, published, null, null) != 1) {
-                throw IOException("Cannot publish clip")
+                throw IOException("Cannot publish video")
             }
             uri
         } catch (failure: Exception) {

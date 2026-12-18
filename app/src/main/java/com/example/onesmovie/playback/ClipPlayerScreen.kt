@@ -1,12 +1,12 @@
 package com.example.onesmovie.playback
 
-import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,26 +28,32 @@ import com.example.onesmovie.R
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-internal fun ClipPlayerScreen(uri: Uri, modifier: Modifier) {
+internal fun ClipPlayerScreen(
+    mediaItem: MediaItem,
+    modifier: Modifier,
+    autoPlay: Boolean = true,
+) {
     val context = LocalContext.current
-    var player by remember(uri) { mutableStateOf<ExoPlayer?>(null) }
-    var position by remember(uri) { mutableStateOf(0L) }
-    var shouldPlay by remember(uri) { mutableStateOf(true) }
-    var error by remember(uri) { mutableIntStateOf(0) }
+    var player by remember(mediaItem) { mutableStateOf<ExoPlayer?>(null) }
+    var position by remember(mediaItem) { mutableLongStateOf(0L) }
+    var shouldPlay by remember(mediaItem) { mutableStateOf(autoPlay) }
+    var error by remember(mediaItem) { mutableIntStateOf(0) }
 
-    LifecycleStartEffect(uri) {
+    LifecycleStartEffect(mediaItem) {
         error = 0
         val current = ExoPlayer.Builder(context).build()
-        current.addListener(object : Player.Listener {
+        val listener = object : Player.Listener {
             override fun onPlayerError(failure: PlaybackException) {
                 error = when (failure.errorCode) {
                     PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
-                    PlaybackException.ERROR_CODE_IO_NO_PERMISSION -> R.string.clip_unavailable
+                    PlaybackException.ERROR_CODE_IO_NO_PERMISSION,
+                    -> R.string.clip_unavailable
                     else -> R.string.clip_playback_failed
                 }
             }
-        })
-        current.setMediaItem(MediaItem.fromUri(uri), position)
+        }
+        current.addListener(listener)
+        current.setMediaItem(mediaItem, position)
         current.playWhenReady = shouldPlay
         current.prepare()
         player = current

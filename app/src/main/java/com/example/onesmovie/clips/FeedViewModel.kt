@@ -44,10 +44,36 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun saveClip(recording: File) {
+        saveToFeed(onFinished = { recording.delete() }) {
+            repository.saveClip(recording)
+        }
+    }
+
+    internal fun importClip(editor: ImportEditorState) {
+        val application = getApplication<Application>()
+        saveToFeed {
+            saveImportedClip(
+                sourceUri = editor.sourceUri,
+                range = editor.selectedRange,
+                capturedAt = editor.capturedAt,
+                cacheDirectory = application.cacheDir,
+                export = { sourceUri, range, output ->
+                    exportImportedClip(application, sourceUri, range, output, editor.capturedAt)
+                },
+                publish = { output, _ -> repository.saveClip(output) },
+            )
+        }
+    }
+
+    private fun saveToFeed(onFinished: () -> Unit = {}, save: suspend () -> Unit) {
+        if (_save.value == ClipSaveState.Saving) {
+            onFinished()
+            return
+        }
         _save.value = ClipSaveState.Saving
         viewModelScope.launch {
             try {
-                repository.saveClip(recording)
+                save()
                 _save.value = ClipSaveState.Saved
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -55,7 +81,7 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
                 Log.w(TAG, "Cannot save clip", failure)
                 _save.value = ClipSaveState.Failed
             } finally {
-                recording.delete()
+                onFinished()
             }
         }
     }

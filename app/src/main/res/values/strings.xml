@@ -1,6 +1,13 @@
 <resources>
     <string name="app_name">OnesMovie</string>
     <string name="record">Записать</string>
+    <string name="import_from_gallery">Добавить из галереи</string>
+    <string name="import_title">Выбор фрагмента</string>
+    <string name="import_start_position">Начало фрагмента</string>
+    <string name="import_selected_range">Фрагмент %1$.2f–%2$.2f с</string>
+    <string name="import_save">Сохранить фрагмент</string>
+    <string name="import_video_unavailable">Не удалось открыть выбранное видео.</string>
+    <string name="import_save_failed">Не удалось сохранить фрагмент. Попробуйте ещё раз.</string>
     <string name="back">Назад</string>
     <string name="retry">Повторить</string>
     <string name="feed_empty">Пока нет клипов</string>
@@ -26,4 +33,18 @@
     <string name="player_title">Клип</string>
     <string name="clip_unavailable">Клип больше недоступен</string>
     <string name="clip_playback_failed">Не удалось воспроизвести клип</string>
+    <string name="movie_create">Собрать ролик</string>
+    <string name="movie_title">Ролик</string>
+    <string name="movie_order">Порядок клипов</string>
+    <string name="movie_available_clips">Доступные клипы</string>
+    <string name="movie_add_clip">Добавить в ролик</string>
+    <string name="movie_remove_clip">Убрать из ролика</string>
+    <string name="movie_move_up">Переместить клип %1$d выше</string>
+    <string name="movie_move_down">Переместить клип %1$d ниже</string>
+    <string name="movie_min_clips">Выберите хотя бы два клипа.</string>
+    <string name="movie_export">Сохранить ролик</string>
+    <string name="movie_exporting">Собираем ролик…</string>
+    <string name="movie_cancel_export">Отменить экспорт</string>
+    <string name="movie_export_failed">Не удалось сохранить ролик. Проверьте, доступны ли клипы, и попробуйте ещё раз.</string>
+    <string name="movie_saved">Ролик сохранён в альбоме OnesMovie Films.</string>
 </resources>

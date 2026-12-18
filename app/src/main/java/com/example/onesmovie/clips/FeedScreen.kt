@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.onesmovie.R
 import java.io.IOException
@@ -49,6 +51,8 @@ import kotlinx.coroutines.withContext
 internal fun FeedScreen(
     state: FeedState,
     onRecord: () -> Unit,
+    onImport: () -> Unit,
+    onCreateMovie: () -> Unit,
     onPlay: (Uri) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier,
@@ -99,17 +103,46 @@ internal fun FeedScreen(
                 }
             }
         }
-        Button(
-            onClick = onRecord,
+        Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(stringResource(R.string.record))
+            Button(onClick = onRecord, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.record))
+            }
+            OutlinedButton(onClick = onImport, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.import_from_gallery))
+            }
+            if (state.clips.size >= 2 && !state.loadFailed) {
+                OutlinedButton(onClick = onCreateMovie, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.movie_create))
+                }
+            }
         }
     }
 }
 
 @Composable
 private fun ClipRow(clip: Clip, zone: ZoneId, onClick: () -> Unit) {
+    val playLabel = stringResource(R.string.play_clip)
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
+        ClipSummary(
+            clip,
+            zone,
+            modifier = Modifier.fillMaxWidth()
+                .clickable(onClickLabel = playLabel, role = Role.Button, onClick = onClick)
+                .padding(12.dp),
+        )
+    }
+}
+
+@Composable
+internal fun ClipSummary(
+    clip: Clip,
+    zone: ZoneId,
+    modifier: Modifier = Modifier,
+    showDate: Boolean = false,
+) {
     val resolver = LocalContext.current.contentResolver
     val thumbnail by produceState<Bitmap?>(null, clip.uri) {
         value = withContext(Dispatchers.IO) {
@@ -122,41 +155,42 @@ private fun ClipRow(clip: Clip, zone: ZoneId, onClick: () -> Unit) {
             }
         }
     }
-    val playLabel = stringResource(R.string.play_clip)
-    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClickLabel = playLabel, role = Role.Button, onClick = onClick)
-                .padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    val formatter = if (showDate) {
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT, FormatStyle.MEDIUM)
+    } else {
+        DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM)
+    }
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(width = 104.dp, height = 64.dp)
+                .clip(MaterialTheme.shapes.small)
+                .background(MaterialTheme.colorScheme.surface),
         ) {
-            Box(
-                Modifier.size(width = 104.dp, height = 64.dp)
-                    .clip(MaterialTheme.shapes.small)
-                    .background(MaterialTheme.colorScheme.surface),
-            ) {
-                thumbnail?.let {
-                    Image(
-                        bitmap = it.asImageBitmap(),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM).format(clip.addedAt.atZone(zone)),
-                    style = MaterialTheme.typography.titleMedium,
+            thumbnail?.let {
+                Image(
+                    bitmap = it.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
                 )
-                if (clip.durationMillis > 0) {
-                    Text(
-                        stringResource(R.string.clip_duration, clip.durationMillis / 1000.0),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                formatter.format(clip.addedAt.atZone(zone)),
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (clip.durationMillis > 0) {
+                Text(
+                    stringResource(R.string.clip_duration, clip.durationMillis / 1000.0),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
         }
     }
